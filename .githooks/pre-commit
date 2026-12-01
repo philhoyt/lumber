@@ -1,9 +1,6 @@
 #!/bin/sh
-# Runs the same checks as `npm run check` before every commit.
+# Runs the project gate before every commit, for commits made outside Claude Code
+# (Claude Code runs the same gate through .claude/settings.json).
 # Enable once per clone:  git config core.hooksPath .githooks
 set -e
-npm run --silent typecheck
-npm run --silent lint
-npm run --silent format:check
-npm run --silent test -- --reporter=dot
-npm run --silent build > /dev/null
+npm run --silent check

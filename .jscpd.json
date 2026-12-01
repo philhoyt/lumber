@@ -1,0 +1,20 @@
+{
+  "pattern": "**/*.{js,jsx,mjs,cjs,ts,tsx}",
+  "ignore": [
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/build/**",
+    "**/coverage/**",
+    "**/.claude/**",
+    "**/plans/**",
+    "**/*.test.*",
+    "**/*.spec.*",
+    "**/playwright-report/**",
+    "**/test-results/**"
+  ],
+  "minLines": 10,
+  "minTokens": 70,
+  "threshold": 0,
+  "gitignore": true,
+  "reporters": ["console"]
+}

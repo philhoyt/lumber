@@ -1,5 +1,5 @@
-# Every push runs the full check (typecheck, lint, format, unit tests, build, end-to-end
-# tests in Chromium); a push to main that passes is then published to GitHub Pages.
+# Every push runs the gate (typecheck, lint, format, duplication, unit tests), then the
+# build and the end-to-end tests in Chromium; a push to main that passes is then published to GitHub Pages.
 name: CI and Pages
 
 on:
@@ -21,15 +21,17 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run check
-      - uses: actions/upload-artifact@v4
+      - run: npm run build
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: playwright-report

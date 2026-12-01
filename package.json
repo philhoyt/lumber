@@ -19,7 +19,8 @@
     "format:check": "prettier --check .",
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
-    "check": "npm run typecheck && npm run lint && npm run format:check && npm run test && npm run build && npm run test:e2e"
+    "check": "npm run typecheck && npm run lint && npm run format:check && npm run lint:dup && npm run test",
+    "lint:dup": "jscpd"
   },
   "dependencies": {
     "lucide": "^1.80.0",
@@ -30,10 +31,12 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.65.1",
+    "@types/node": "^26.6.11",
     "@types/three": "^0.187.0",
     "@vitest/coverage-v8": "^5.1.2",
     "eslint": "^10.15.0",
     "eslint-config-prettier": "^10.1.8",
+    "jscpd": "^5.4.3",
     "prettier": "^3.10.1",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.74.0",
