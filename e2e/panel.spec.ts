@@ -43,7 +43,7 @@ test('dragging a field label scrubs its value as one undo step, and Escape rever
 test('several parts show Mixed and a relative edit changes each of them', async ({ page }) => {
   await openBench(page);
   await selectPart(page, 'Apron back');
-  await page.locator('.out-row', { hasText: 'Leg LF' }).click({ modifiers: ['Control'] });
+  await page.locator('.out-row', { hasText: 'Leg LF' }).click({ modifiers: ['ControlOrMeta'] });
   await expect(page.locator('#stat')).toContainText('2 selected');
   const len = page.locator('#pLen');
   await expect(len).toHaveValue('');
@@ -81,7 +81,7 @@ test('the panel header names the selection and its actions work', async ({ page 
   await head.locator('#bDel').click();
   await expect(page.locator('#stat')).toContainText('12 parts');
   await page.locator('.out-row', { hasText: 'Apron back' }).click();
-  await page.locator('.out-row', { hasText: 'Leg LF' }).click({ modifiers: ['Control'] });
+  await page.locator('.out-row', { hasText: 'Leg LF' }).click({ modifiers: ['ControlOrMeta'] });
   await expect(head).toContainText('2 parts');
   await expect(head.locator('#bGroup')).toBeVisible();
   await expect(page.locator('[data-align="0:min"]')).toBeVisible();

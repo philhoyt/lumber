@@ -14,7 +14,7 @@ test('right-clicking a Parts-list row opens its menu', async ({ page }) => {
   await page.keyboard.press('Alt+h');
   // Two rows, then Group from the menu.
   await page.locator('.out-row', { hasText: 'Leg LF' }).click();
-  await page.locator('.out-row', { hasText: 'Leg RF' }).click({ modifiers: ['Control'] });
+  await page.locator('.out-row', { hasText: 'Leg RF' }).click({ modifiers: ['ControlOrMeta'] });
   await page.locator('.out-row', { hasText: 'Leg RF' }).click({ button: 'right' });
   await expect(menu).toContainText('2 parts');
   await menu.getByText('Group', { exact: true }).click();
@@ -67,9 +67,9 @@ test('in the list, Ctrl+click toggles a row and Shift+click selects the run betw
 }) => {
   await openBench(page);
   await selectPart(page, 'Apron back');
-  await page.locator('.out-row', { hasText: 'Apron left' }).click({ modifiers: ['Control'] });
+  await page.locator('.out-row', { hasText: 'Apron left' }).click({ modifiers: ['ControlOrMeta'] });
   await expect(page.locator('#stat')).toContainText('2 selected');
-  await page.locator('.out-row', { hasText: 'Apron left' }).click({ modifiers: ['Control'] });
+  await page.locator('.out-row', { hasText: 'Apron left' }).click({ modifiers: ['ControlOrMeta'] });
   await expect(page.locator('#stat')).toContainText('1 selected');
   // The run starts at the last plain click: Apron back .. Apron right are four rows.
   await selectPart(page, 'Apron back');
@@ -98,7 +98,9 @@ test('C centres the selection between two parts picked from the list', async ({ 
 test('Shift+C spaces the selection evenly between two parts', async ({ page }) => {
   await openBench(page);
   await selectPart(page, 'Stretcher front');
-  await page.locator('.out-row', { hasText: 'Stretcher back' }).click({ modifiers: ['Control'] });
+  await page
+    .locator('.out-row', { hasText: 'Stretcher back' })
+    .click({ modifiers: ['ControlOrMeta'] });
   await expect(page.locator('#stat')).toContainText('2 selected');
   // Between the left legs (inner faces at y = ±8 1/2, 17" clear) two 1 1/2" stretchers
   // get 4 2/3" gaps: the selection's front edge lands at -3 13/16 (to the sixteenth).
@@ -140,7 +142,7 @@ test("tapping an axis key twice moves along the part's own axis", async ({ page 
 test('B adds a block between two parallel parts', async ({ page }) => {
   await openBench(page);
   await selectPart(page, 'Leg LF');
-  await page.locator('.out-row', { hasText: 'Leg RF' }).click({ modifiers: ['Control'] });
+  await page.locator('.out-row', { hasText: 'Leg RF' }).click({ modifiers: ['ControlOrMeta'] });
   await expect(page.locator('#stat')).toContainText('2 selected');
   await hoverView(page);
   await page.keyboard.press('b');

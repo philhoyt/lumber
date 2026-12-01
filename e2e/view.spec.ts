@@ -40,7 +40,7 @@ test('assembly steps walk the build in the order the Part panel sets', async ({ 
     await rows
       .filter({ hasText: n })
       .first()
-      .click({ modifiers: ['Control'] });
+      .click({ modifiers: ['ControlOrMeta'] });
   await expect(page.locator('#stat')).toContainText('4 selected');
   await page.locator('#pStep').fill('1');
   await page.locator('#pStep').press('Enter');

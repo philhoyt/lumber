@@ -14,14 +14,16 @@ export default defineConfig({
   retries: ci ? 2 : 0,
   reporter: ci ? 'github' : 'list',
   use: {
-    baseURL: 'http://localhost:5173',
+    baseURL: 'http://localhost:5178',
     trace: 'retain-on-failure',
     viewport: { width: 1400, height: 900 },
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  // A port of lumber's own, with --strictPort: Vite's default 5173 is shared by every
+  // app on this machine, and reuseExistingServer would happily test whichever one is up.
   webServer: {
-    command: 'npm run dev',
-    url: 'http://localhost:5173',
+    command: 'npm run dev -- --port 5178 --strictPort',
+    url: 'http://localhost:5178',
     reuseExistingServer: true,
     timeout: 30_000,
   },
