@@ -204,6 +204,7 @@ JSON. The link button in the header copies a share link: the whole project
 compressed into the address, and nothing leaves your browser. Whoever opens it
 gets a copy as a new project. In Chrome or Edge the Projects dialog can link a
 folder on disk: the app then writes each project there as its own .json file
-whenever it saves, moves the file when you rename, and imports JSON files it
-finds in the folder as projects. Opening a file from the earlier Y-up version
+whenever it saves, moves the file when you rename, and on Import from folder
+brings in JSON files it finds there as projects and refreshes a project whose
+file changed on disk. Opening a file from the earlier Y-up version
 converts it. The cut list exports to CSV and prints.

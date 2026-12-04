@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ProjectStore, timeAgo, uniqueName, type StorageLike } from './projects';
+import { canonical, ProjectStore, timeAgo, uniqueName, type StorageLike } from './projects';
 import type { Document } from './document';
 
 class FakeStorage implements StorageLike {
@@ -104,5 +104,51 @@ describe('timeAgo', () => {
     expect(timeAgo(now - 3 * 3_600_000, now)).toBe('3 h ago');
     expect(timeAgo(now - 26 * 3_600_000, now)).toBe('yesterday');
     expect(timeAgo(now - 5 * 86_400_000, now)).toBe('5 days ago');
+  });
+});
+
+describe('ProjectStore.adopt', () => {
+  it('creates a project for a new name', () => {
+    const { ps } = make();
+    const { meta, result } = ps.adopt('Bench', doc(2));
+    expect(result).toBe('created');
+    expect(ps.list().map((p) => p.name)).toEqual(['Bench']);
+    expect(ps.load(meta.id)?.parts).toHaveLength(2);
+  });
+
+  it('matches names case-insensitively and leaves an identical document alone', () => {
+    const { ps } = make();
+    const a = ps.create('Bench', doc(2));
+    const { meta, result } = ps.adopt('bench', doc(2));
+    expect(result).toBe('same');
+    expect(meta.id).toBe(a.id);
+    expect(ps.list()).toHaveLength(1);
+    expect(ps.get(a.id)?.updated).toBe(a.updated);
+  });
+
+  it('saves over the existing project when the document differs', () => {
+    const { ps } = make();
+    const a = ps.create('Bench', doc(2));
+    const { meta, result } = ps.adopt('Bench', doc(5));
+    expect(result).toBe('updated');
+    expect(meta.id).toBe(a.id);
+    expect(meta.parts).toBe(5);
+    expect(ps.load(a.id)?.parts).toHaveLength(5);
+    expect(meta.updated).toBeGreaterThan(a.updated);
+  });
+
+  it('ignores key order when comparing', () => {
+    const { ps } = make();
+    ps.create('Bench', doc(1));
+    const reordered = JSON.parse(
+      '{"parts":[{"name":"p1","q":[0,0,0,1],"pos":[0,0,0],"len":96,"stock":"2x4","id":1}],"version":2}',
+    ) as Document;
+    expect(ps.adopt('Bench', reordered).result).toBe('same');
+  });
+});
+
+describe('canonical', () => {
+  it('sorts object keys at every depth and keeps array order', () => {
+    expect(canonical({ b: [{ z: 1, y: 2 }, 3], a: null })).toBe('{"a":null,"b":[{"y":2,"z":1},3]}');
   });
 });

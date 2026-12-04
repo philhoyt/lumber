@@ -25,6 +25,8 @@ const CURRENT_KEY = 'lumber.currentProject';
 const LEGACY_AUTOSAVE = 'lumber.autosave.v2';
 const docKey = (id: string) => `lumber.project.${id}`;
 
+export type AdoptResult = 'created' | 'updated' | 'same';
+
 export class ProjectStore {
   constructor(
     private storage: StorageLike,
@@ -95,6 +97,22 @@ export class ProjectStore {
     this.writeIndex(list);
   }
 
+  /**
+   * Take in a document by project name, as from a file on disk: a new project when no
+   * project has that name (case-insensitive), a save over the existing one when the
+   * file differs from what is stored, and nothing when they already match.
+   */
+  adopt(name: string, doc: Document): { meta: ProjectMeta; result: AdoptResult } {
+    const key = name.toLowerCase();
+    const meta = this.list().find((p) => p.name.toLowerCase() === key);
+    if (!meta) return { meta: this.create(name, doc), result: 'created' };
+    // Both sides through the parser, so a file's raw shape compares like the stored one.
+    const stored = this.load(meta.id);
+    const incoming = parseDocument(JSON.parse(JSON.stringify(doc))) ?? doc;
+    if (stored && canonical(stored) === canonical(incoming)) return { meta, result: 'same' };
+    return { meta: this.save(meta.id, doc), result: 'updated' };
+  }
+
   duplicate(id: string): ProjectMeta | null {
     const meta = this.get(id);
     const doc = this.load(id);
@@ -138,6 +156,19 @@ export class ProjectStore {
     }
     return this.create('Workbench (sample)', { version: 2, parts: sampleWorkbench() });
   }
+}
+
+/** JSON with object keys sorted, so two documents compare equal whatever order a file wrote them in. */
+export function canonical(v: unknown): string {
+  return JSON.stringify(v, (_k, x: unknown) =>
+    x && typeof x === 'object' && !Array.isArray(x)
+      ? Object.fromEntries(
+          Object.entries(x as Record<string, unknown>).sort(([a], [b]) =>
+            a < b ? -1 : a > b ? 1 : 0,
+          ),
+        )
+      : x,
+  );
 }
 
 /** "Name", then "Name 2", "Name 3"... so two projects never share a name. */

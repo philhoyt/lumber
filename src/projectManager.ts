@@ -141,13 +141,14 @@ export class ProjectManager {
     return n;
   }
 
-  /** Bring in JSON files from the folder that are not projects yet. Returns how many. */
-  async importFromFolder(): Promise<number> {
-    if (!this.folder) return 0;
-    const have = new Set(this.projects.list().map((p) => p.name.toLowerCase()));
-    let n = 0;
+  /**
+   * Bring in the JSON files from the folder: new names become projects, and a project
+   * whose file changed on disk takes the file's contents (reloaded if it is open).
+   */
+  async importFromFolder(): Promise<{ imported: number; updated: number }> {
+    const counts = { imported: 0, updated: 0 };
+    if (!this.folder) return counts;
     for (const f of await this.folder.listFiles()) {
-      if (have.has(f.name.toLowerCase())) continue;
       let doc: Document | null = null;
       try {
         doc = parseDocument(JSON.parse(f.text));
@@ -155,10 +156,20 @@ export class ProjectManager {
         /* not a model */
       }
       if (!doc) continue;
-      this.projects.create(f.name, doc);
-      n++;
+      const { meta, result } = this.projects.adopt(f.name, doc);
+      if (result === 'created') counts.imported++;
+      if (result === 'updated') {
+        counts.updated++;
+        if (meta.id === this.current.id) {
+          // The file wins: drop any pending save and show what is on disk.
+          if (this.timer) clearTimeout(this.timer);
+          this.timer = null;
+          this.dirty = false;
+          this.loadInto(meta);
+        }
+      }
     }
-    return n;
+    return counts;
   }
 
   remove(id: string): void {

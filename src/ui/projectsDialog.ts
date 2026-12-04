@@ -87,7 +87,7 @@ export class ProjectsDialog {
     if (fs.state === 'none') {
       button('Save to a folder on disk…', FolderOpen, async () => {
         if (await fs.link()) {
-          const imported = await this.pm.importFromFolder();
+          const { imported } = await this.pm.importFromFolder();
           const written = await this.pm.mirrorAll();
           this.render(
             `Linked ${fs.folderName}: ${written} project${written === 1 ? '' : 's'} written${imported ? `, ${imported} imported from the folder` : ''}.`,
@@ -108,12 +108,16 @@ export class ProjectsDialog {
         'primary',
       );
     else
-      button('Import new files', FolderInput, async () => {
-        const n = await this.pm.importFromFolder();
+      button('Import from folder', FolderInput, async () => {
+        const { imported, updated } = await this.pm.importFromFolder();
+        const parts = [
+          imported ? `${imported} new project${imported === 1 ? '' : 's'}` : '',
+          updated ? `${updated} updated` : '',
+        ].filter(Boolean);
         this.render(
-          n
-            ? `Imported ${n} project${n === 1 ? '' : 's'} from ${fs.folderName}.`
-            : 'Nothing new in the folder.',
+          parts.length
+            ? `Imported ${parts.join(', ')} from ${fs.folderName}.`
+            : 'Nothing new or changed in the folder.',
         );
       });
     button(
