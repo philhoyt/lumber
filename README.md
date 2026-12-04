@@ -69,7 +69,7 @@ theme.
 | S, move the mouse or type, Enter    | Scale the cut length with the mouse (grid steps) or set it by number      |
 | Drag a handle at a part's end       | Pull that end to meet another part; the end snaps to faces                |
 | Fit end A / B (Part panel)          | Cut the end to meet what it points at: miter, bevel and length            |
-| Shift+A                             | Add stock at the pointer: recent first, then 1x, 2x, 4x and sheet menus   |
+| Shift+A                             | Add stock at the pointer: recent first, then 1x, 2x, 4x, sheet, Assembly  |
 | Shift+D                             | Duplicate and grab the copy; Ctrl+D duplicates with an offset             |
 | X / Y / Z twice while grabbing      | Move along the part's own axis, snapping to parts in the same plane       |
 | Shift+R, then drag                  | Array: copies fill toward the pointer, 16" o.c. or the panel's spacing    |
@@ -131,10 +131,21 @@ buttons make them flush or centred on any axis. With several parts selected the 
 size along X, Y and Z, and typing a new one stretches the parts to it: a plane cuts
 the selection across the middle of that axis, parts across the plane grow longer (the
 legs when a bench gets taller, the plates when a wall gets longer), parts beyond it
-move with the change (the top rising with its legs), parts before it stay, and an
-array fitted along that axis refills, so the studs keep their spacing. Only lengths,
+move with the change (the top rising with its legs), parts before it stay, an
+array fitted along that axis refills, so the studs keep their spacing, and an array
+with a count spreads, so the shelves stay even. Only lengths,
 sheet widths and positions change, so every part is still a piece of stock and the cut
 list follows. Angled braces and round stand-ins move whole rather than stretch.
+
+The Assembly submenu at the end of the add menu (Shift+A or right-click) starts a
+build from a template: a wall frame (length, height, stud spacing; flat 2x4 plates, end
+studs and a stud array fitted to the length), a sheet box (width, depth, height, sheet;
+bottom, sides, back and top butt-jointed, the sides over the bottom and top, open at the
+front) or a shelf unit (width, depth, height, shelf count; two sides and evenly spaced
+shelves). A small dialog asks for the sizes with sensible defaults filled in, and OK
+adds the whole thing as a named group standing on the floor at the pointer. Select it
+and type a new size in the Transform section to stretch it: the plates grow and the
+studs refill, the shelves spread.
 Length fields take fractions, feet and inches, millimetres
 and arithmetic: `48 - 3/4`, `(96 - 2 * 1.5) / 3`, `2 ft + 3 1/2`. A slash with no spaces
 is a fraction (`3/4`, `1-1/2`); with spaces around it, it divides (`48 / 3`). Start

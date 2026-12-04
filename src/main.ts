@@ -18,6 +18,7 @@ import { renderPalette } from './ui/palette';
 import { PropsPanel } from './ui/props';
 import { wireStatus } from './ui/status';
 import { StockEditor } from './ui/stockEditor';
+import { TemplateDialog, type TemplateSpec } from './ui/templateDialog';
 import { ProjectsDialog } from './ui/projectsDialog';
 import { ProjectManager } from './projectManager';
 import { ProjectStore } from './projects';
@@ -28,7 +29,7 @@ import { browserPicker, FolderSync, idbHandleStore } from './folderSync';
 import { initTheme, type Theme } from './ui/theme';
 import { buildToolbar } from './ui/toolbar';
 import { fmt, parseLen } from './units';
-import type { Part } from './model';
+import type { Part, Vec3 } from './model';
 
 const theme = initTheme();
 const store = new Store();
@@ -110,10 +111,12 @@ new CutlistPanel($('cutBody'), store);
 wireStatus($('stat'), $('hints'), $('overall'), store);
 wireTabs();
 
+const templateDialog = new TemplateDialog(document.body, store);
+const openTemplate = (spec: TemplateSpec, at: Vec3) => templateDialog.show(spec, at);
 const actions = {
   addMenu: () => {
     const [x, y] = scene.pointerPosition();
-    menu.open(x, y, 'Add stock', stockSections(scene.groundPoint(x, y), store));
+    menu.open(x, y, 'Add stock', stockSections(scene.groundPoint(x, y), store, openTemplate));
   },
   toggleHelp: () => help.toggle(),
   closeOverlays: () => {
@@ -131,6 +134,10 @@ const actions = {
     }
     if (stockEditor.open) {
       stockEditor.hide();
+      return true;
+    }
+    if (templateDialog.open) {
+      templateDialog.hide();
       return true;
     }
     if (projectsDialog.open) {
@@ -187,4 +194,4 @@ buildToolbar($('toolbar'), store, scene, {
   showHelp: () => help.toggle(),
 });
 scene.onContextMenuRequest = (ctx) =>
-  menu.open(ctx.x, ctx.y, menuTitle(store), buildMenu(ctx, store, scene));
+  menu.open(ctx.x, ctx.y, menuTitle(store), buildMenu(ctx, store, scene, openTemplate));

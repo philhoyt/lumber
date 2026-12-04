@@ -38,6 +38,10 @@ import type { MenuContext, ViewName } from '../scene';
 import { getStock, type Stock } from '../stock';
 import type { Store } from '../store';
 import { addStock, recentStock } from './recent';
+import { TEMPLATES, type TemplateSpec } from './templateDialog';
+
+/** Opens the template dialog for a spec, to build the assembly standing at `at`. */
+export type TemplateOpener = (spec: TemplateSpec, at: Vec3) => void;
 
 export interface MenuItem {
   label: string;
@@ -126,11 +130,28 @@ function stockItem(s: Stock, ground: Vec3 | null, store: Store): MenuItem {
   };
 }
 
+/** The Assembly submenu: one item per template, each opening the dialog. */
+export function assemblyItem(ground: Vec3 | null, store: Store, open: TemplateOpener): MenuItem {
+  return {
+    label: 'Assembly',
+    icon: Boxes,
+    children: TEMPLATES.map((spec) => ({
+      label: `${spec.label}…`,
+      action: () => open(spec, groundOnGrid(ground ?? [0, 0, 0], store.settings.grid)),
+    })),
+  };
+}
+
 /**
- * The add-stock menu as sections: the stock used lately, then a submenu per group. Flat
- * (one section) when the list is short enough not to need grouping.
+ * The add-stock menu as sections: the stock used lately, then a submenu per group, then
+ * the assembly templates when there is a way to ask for their sizes. Flat (one section)
+ * when the stock list is short enough not to need grouping.
  */
-export function stockSections(ground: Vec3 | null, store: Store): MenuItem[][] {
+export function stockSections(
+  ground: Vec3 | null,
+  store: Store,
+  openTemplate?: TemplateOpener,
+): MenuItem[][] {
   const stocks = getStock();
   const byId = new Map(stocks.map((s) => [s.id, s]));
   const recent = recentStock()
@@ -145,22 +166,33 @@ export function stockSections(ground: Vec3 | null, store: Store): MenuItem[][] {
           children: g.items.map((s) => stockItem(s, ground, store)),
         }))
       : stocks.map((s) => stockItem(s, ground, store));
-  return recent.length ? [recent, rest] : [rest];
+  const sections = recent.length ? [recent, rest] : [rest];
+  if (openTemplate) sections.push([assemblyItem(ground, store, openTemplate)]);
+  return sections;
 }
 
 /** The same, flattened for a submenu: recents first, then the groups. */
-export function stockItems(ground: Vec3 | null, store: Store): MenuItem[] {
-  return stockSections(ground, store).flat();
+export function stockItems(
+  ground: Vec3 | null,
+  store: Store,
+  openTemplate?: TemplateOpener,
+): MenuItem[] {
+  return stockSections(ground, store, openTemplate).flat();
 }
 
 /** The menu's sections for a right click, as lists separated by rules. */
-export function buildMenu(ctx: MenuContext, store: Store, scene: MenuActions): MenuItem[][] {
+export function buildMenu(
+  ctx: MenuContext,
+  store: Store,
+  scene: MenuActions,
+  openTemplate?: TemplateOpener,
+): MenuItem[][] {
   const hasSelection = store.selected.size > 0;
   const hidden = store.parts.some((p) => p.hidden);
   const addStock: MenuItem = {
     label: 'Add stock',
     icon: Plus,
-    children: stockItems(ctx.ground, store),
+    children: stockItems(ctx.ground, store, openTemplate),
   };
   const views: MenuItem = {
     label: 'View',

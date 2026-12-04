@@ -106,7 +106,7 @@ function sizeHtml(size: Vec3): string {
     );
   return `<label class="small">Size (stretch to fit)</label>
       <div class="row">${field('sX', 'X', 0)}${field('sY', 'Y', 1)}${field('sZ', 'Z', 2)}</div>
-      <div class="muted">Parts across the middle grow, parts beyond it move, parts before it stay; a fitted array refills.</div>`;
+      <div class="muted">Parts across the middle grow, parts beyond it move, parts before it stay; a fitted array refills, a counted one spreads.</div>`;
 }
 
 /** The Assembly section: one step number for the selection, blank when unset or mixed. */

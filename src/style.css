@@ -1611,3 +1611,25 @@ svg.drawing text {
 #app.no-side .splitter.right {
   display: none;
 }
+
+/* ---- assembly template dialog ---- */
+.tpl-dlg {
+  width: min(380px, calc(100vw - 32px));
+}
+.tpl-form {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 12px;
+  align-items: center;
+  padding: 8px 0 4px;
+}
+.tpl-form label {
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.tpl-form input,
+.tpl-form select {
+  width: 100%;
+  min-width: 0;
+}

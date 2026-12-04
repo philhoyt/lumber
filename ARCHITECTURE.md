@@ -132,10 +132,26 @@ board's width cannot grow, so such a part crossing the plane moves or stays by i
 centre and the panel says so. A part that grew at its end A keeps its dados, notches,
 grooves and markers where they were in the world. The store applies the plan in one
 mutation and adds the change to the `fit` of any array along that axis whose run
-crosses the plane, so it refills. Array copies are skipped: they regenerate. The
-decision was made over persistent constraints because a one-shot, inspectable
-operation on `len`, `w`, `t` and `pos` keeps every part a piece of stock, which is the
-one rule above.
+crosses the plane, so it refills; a counted array whose source stays before the plane
+has the change spread over its spacing instead, so the shelves stay even. Array copies
+are skipped: they regenerate. The decision was made over persistent constraints because
+a one-shot, inspectable operation on `len`, `w`, `t` and `pos` keeps every part a piece
+of stock, which is the one rule above.
+
+## Templates
+
+A template is a pure function in `templates.ts` from a few sizes to `{ parts, groups }`,
+the way `sample.ts` builds the bench: a wall frame, a sheet box, a shelf unit. Each
+returns one named group standing on the floor at a point, with the repeated members as a
+nested array group (the studs fitted to the length, the shelves counted), so the result
+is an ordinary assembly that the Size fields stretch and the panels edit; nothing
+remembers it came from a template. Ids come from the caller through an `IdSource`, so the
+function stays pure and `Store.addAssembly` can hand it the store's own counters inside
+one mutation. The templates' parameters and defaults are data (`TEMPLATES` in
+`ui/templateDialog.ts`), and one dialog serves all of them, so adding a template is a
+function and a spec. Templates were chosen over a library of saved models because a
+parametric starting point plus stretch covers most builds in two steps, while saved
+models would need the same stretch anyway.
 
 ## Groups and arrays
 

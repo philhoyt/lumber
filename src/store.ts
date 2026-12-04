@@ -10,6 +10,7 @@ import { centerBetween, spaceBetween, type SpaceUnit } from './gap';
 import { blockBetween, extentAlong, localAxisDir } from './frame';
 import { findOverlaps, type OverlapReport } from './overlap';
 import { applyStretch, planStretch, stretchDelta, type StretchPlan } from './stretch';
+import type { TemplateResult } from './templates';
 import {
   cloneStock,
   DEFAULT_STOCK,
@@ -555,6 +556,24 @@ export class Store {
     const ref = this.selectedParts()[0];
     return this.addPart(stockId, at, ref?.q);
   }
+  /**
+   * Add a built assembly (a template): `build` gets the store's id counters and returns
+   * parts and groups already linked by those ids. One undo step; the result is selected.
+   */
+  addAssembly(build: (ids: { part(): number; group(): number }) => TemplateResult): Part[] {
+    let added: Part[] = [];
+    this.mutate(() => {
+      const r = build({ part: () => this.nextId++, group: () => this.nextGroupId++ });
+      added = r.parts;
+      this.parts.push(...r.parts);
+      this.groups.push(...r.groups);
+    });
+    const groups = new Set(added.map((p) => p.group).filter((g) => g !== undefined));
+    this.select(
+      this.parts.filter((p) => p.group !== undefined && groups.has(p.group)).map((p) => p.id),
+    );
+    return added;
+  }
   deleteSelected(): void {
     if (!this.selected.size) return;
     this.mutate(() => {
@@ -705,21 +724,32 @@ export class Store {
     const delta = stretchDelta(list, axis, size);
     const plan = planStretch(list, axis, delta);
     if (!plan || Math.abs(delta) < 1e-9) return plan;
-    // Arrays fitted along this axis whose run crosses the plane get the change too, so
-    // the studs keep filling the plate. Judged before anything moves.
+    // Arrays along this axis whose run crosses the plane get the change too: a fitted one
+    // refills, so the studs keep filling the plate; a counted one whose source stays put
+    // spreads its copies, so the shelves stay even. Judged before anything moves.
     const ids = new Set(list.map((p) => p.id));
     const refill: ArrayParams[] = [];
+    const spread: ArrayParams[] = [];
     for (const g of this.groups) {
       const a = g.array;
-      if (!a || a.local || a.fit === undefined || AXIS_INDEX[a.axis] !== axis) continue;
+      if (!a || a.local || AXIS_INDEX[a.axis] !== axis) continue;
       const members = this.parts.filter((p) => p.group === g.id);
       if (!members.length || !members.every((p) => ids.has(p.id))) continue;
       const b = unionAABB(members);
-      if (b.min[axis] < plan.plane && b.max[axis] > plan.plane) refill.push(a);
+      if (b.min[axis] >= plan.plane || b.max[axis] <= plan.plane) continue;
+      if (a.fit !== undefined) refill.push(a);
+      else if (
+        (a.count ?? 2) > 1 &&
+        !a.reverse &&
+        unionAABB(this.arraySource(g)).max[axis] <= plan.plane
+      )
+        spread.push(a);
     }
     this.mutate(() => {
       applyStretch(plan);
       for (const a of refill) a.fit = Math.max(MIN_LEN, a.fit! + delta);
+      for (const a of spread)
+        a.spacing = Math.max(MIN_LEN, a.spacing + delta / ((a.count ?? 2) - 1));
     });
     return plan;
   }

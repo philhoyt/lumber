@@ -172,4 +172,23 @@ describe('stockGroups and stockSections', () => {
     expect(store.parts[0]!.stock).toBe('2x6');
     clearRecentStock();
   });
+  it('ends with the Assembly submenu when a template opener is given', () => {
+    clearRecentStock();
+    const store = new Store();
+    const open = vi.fn();
+    const sections = stockSections([10, 4, 0], store, open);
+    expect(sections).toHaveLength(2);
+    const assembly = sections[1]![0]!;
+    expect(assembly.label).toBe('Assembly');
+    expect(assembly.children!.map((i) => i.label)).toEqual([
+      'Wall frame…',
+      'Sheet box…',
+      'Shelf unit…',
+    ]);
+    assembly.children![1]!.action!();
+    expect(open).toHaveBeenCalledWith(expect.objectContaining({ label: 'Sheet box' }), [10, 4, 0]);
+    // The right-click menu's Add stock submenu carries it too.
+    const m = buildMenu({ x: 0, y: 0, partId: null, ground: null }, store, actions(), open);
+    expect(m[0]![0]!.children!.at(-1)!.label).toBe('Assembly');
+  });
 });
