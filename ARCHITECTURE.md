@@ -120,6 +120,23 @@ stand-ins. The store computes the
 report once per model change or drag and hands it to the view (red parts), the status
 bar (a count that selects them) and the Part section (what a part runs into).
 
+## Stretch
+
+Resizing an assembly is a stretch, as in a 2D drafting program, not a constraint
+solve: there is no record of which part is attached to which. `stretch.ts` cuts a plane
+through the middle of the selection on the chosen axis; a part crossing the plane grows
+along the local dimension that runs on that axis (its length, a sheet's width, a
+reference box's height) and shifts by half, so its near face stays; a part beyond the
+plane moves by the change; a part before it stays. A tilted part, a cylinder or a
+board's width cannot grow, so such a part crossing the plane moves or stays by its
+centre and the panel says so. A part that grew at its end A keeps its dados, notches,
+grooves and markers where they were in the world. The store applies the plan in one
+mutation and adds the change to the `fit` of any array along that axis whose run
+crosses the plane, so it refills. Array copies are skipped: they regenerate. The
+decision was made over persistent constraints because a one-shot, inspectable
+operation on `len`, `w`, `t` and `pos` keeps every part a piece of stock, which is the
+one rule above.
+
 ## Groups and arrays
 
 Shift+R arrays by dragging: `arrayDrag.ts` turns a drag distance along an axis into

@@ -127,7 +127,15 @@ You can drag a part's body to slide it on the floor, or drag the gizmo's
 arrows and squares. Drag stock in from the left, or click it to add at the
 center. A pinned row at the top of the properties panel names the selection and holds its
 actions: drop, duplicate, group, hide, delete. With several parts selected, the Align
-buttons make them flush or centred on any axis. Length fields take fractions, feet and inches, millimetres
+buttons make them flush or centred on any axis. With several parts selected the Transform section shows the selection's overall
+size along X, Y and Z, and typing a new one stretches the parts to it: a plane cuts
+the selection across the middle of that axis, parts across the plane grow longer (the
+legs when a bench gets taller, the plates when a wall gets longer), parts beyond it
+move with the change (the top rising with its legs), parts before it stay, and an
+array fitted along that axis refills, so the studs keep their spacing. Only lengths,
+sheet widths and positions change, so every part is still a piece of stock and the cut
+list follows. Angled braces and round stand-ins move whole rather than stretch.
+Length fields take fractions, feet and inches, millimetres
 and arithmetic: `48 - 3/4`, `(96 - 2 * 1.5) / 3`, `2 ft + 3 1/2`. A slash with no spaces
 is a fraction (`3/4`, `1-1/2`); with spaces around it, it divides (`48 / 3`). Start
 with an operator to change what is there: `+1/2` adds half an inch, `*2` doubles. With

@@ -9,6 +9,7 @@ import { applyFit, fitEnd, type EndFit } from './fit';
 import { centerBetween, spaceBetween, type SpaceUnit } from './gap';
 import { blockBetween, extentAlong, localAxisDir } from './frame';
 import { findOverlaps, type OverlapReport } from './overlap';
+import { applyStretch, planStretch, stretchDelta, type StretchPlan } from './stretch';
 import {
   cloneStock,
   DEFAULT_STOCK,
@@ -691,6 +692,36 @@ export class Store {
     const list = this.selectedParts();
     if (!list.length) return;
     this.mutate(() => translateParts(list, d));
+  }
+  /**
+   * Stretch the selection to `size` along a world axis: parts across the middle grow,
+   * parts beyond it move, and a fitted array along that axis refills (see stretch.ts).
+   * One undo step. Returns the plan carried out, or null, nothing changed, when a part
+   * would shrink away.
+   */
+  stretchSelected(axis: AxisIndex, size: number): StretchPlan | null {
+    const list = this.selectedParts();
+    if (!list.length) return null;
+    const delta = stretchDelta(list, axis, size);
+    const plan = planStretch(list, axis, delta);
+    if (!plan || Math.abs(delta) < 1e-9) return plan;
+    // Arrays fitted along this axis whose run crosses the plane get the change too, so
+    // the studs keep filling the plate. Judged before anything moves.
+    const ids = new Set(list.map((p) => p.id));
+    const refill: ArrayParams[] = [];
+    for (const g of this.groups) {
+      const a = g.array;
+      if (!a || a.local || a.fit === undefined || AXIS_INDEX[a.axis] !== axis) continue;
+      const members = this.parts.filter((p) => p.group === g.id);
+      if (!members.length || !members.every((p) => ids.has(p.id))) continue;
+      const b = unionAABB(members);
+      if (b.min[axis] < plan.plane && b.max[axis] > plan.plane) refill.push(a);
+    }
+    this.mutate(() => {
+      applyStretch(plan);
+      for (const a of refill) a.fit = Math.max(MIN_LEN, a.fit! + delta);
+    });
+    return plan;
   }
   alignSelected(axis: AxisIndex, mode: AlignMode): void {
     const list = this.selectedParts();

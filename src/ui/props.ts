@@ -35,6 +35,7 @@ import {
   type Axis,
   type AxisIndex,
   type Part,
+  type Vec3,
   eulerDeg,
   isSquare,
   ARRAY_SPACING,
@@ -92,6 +93,20 @@ function anglesHtml(list: readonly Part[]): string {
       <div class="row">${field('rotX', 'X', 0)}${field('rotY', 'Y', 1)}${field('rotZ', 'Z', 2)}</div>
       <div class="row btns"><button id="bSquare" title="Snap to the nearest quarter turns"${square ? ' disabled' : ''}>Square up</button></div>
       <div class="muted">Any angle is allowed: R, the axis, then the angle (R X 15 Enter), or drag a ring in 15° steps, Ctrl for 1°.</div>`;
+}
+
+/** The selection's overall size, editable: typing a new one stretches the parts to it. */
+function sizeHtml(size: Vec3): string {
+  const field = (id: string, label: string, axis: AxisIndex) =>
+    inlineField(
+      id,
+      label,
+      `Overall size along ${label}; +6 adds. Parts across the middle grow, parts beyond it move, a fitted array refills.`,
+      `<input type="text" class="len" data-min="${MIN_LEN}" id="${id}" value="${fmt(size[axis])}">`,
+    );
+  return `<label class="small">Size (stretch to fit)</label>
+      <div class="row">${field('sX', 'X', 0)}${field('sY', 'Y', 1)}${field('sZ', 'Z', 2)}</div>
+      <div class="muted">Parts across the middle grow, parts beyond it move, parts before it stay; a fitted array refills.</div>`;
 }
 
 /** The Assembly section: one step number for the selection, blank when unset or mixed. */
@@ -458,7 +473,7 @@ export class PropsPanel {
         `<input type="text" class="len" id="${id}" value="${fmt(u.min[axis])}">`,
       );
     const transform = `<div class="row">${pos('pX', 'X', 'left', 0)}${pos('pY', 'Y', 'front', 1)}${pos('pZ', 'Z', 'bottom', 2)}</div>
-      <div class="muted footprint">Footprint ${fmt(size[0])} × ${fmt(size[1])}, height ${fmt(size[2])}</div>
+      ${list.length > 1 ? sizeHtml(size) : `<div class="muted footprint">Footprint ${fmt(size[0])} × ${fmt(size[1])}, height ${fmt(size[2])}</div>`}
       <label class="small">Rotate 90° (R, then axis)</label>
       <div class="row btns"><button id="bRotX" title="R X">About X</button><button id="bRotY" title="R Y">About Y</button><button id="bRotZ" title="R Z">About Z</button></div>
       ${anglesHtml(list)}
@@ -750,6 +765,24 @@ export class PropsPanel {
       const d = v - u.min[axis];
       store.mutate(() => list.forEach((p) => (p.pos[axis] += d)));
     };
+    const resize = (axis: AxisIndex, text: string) => {
+      const edit = parseLenEdit(text, true);
+      const v = edit ? (edit.relative ? edit.apply(size[axis]) : edit.value) : null;
+      if (v === null || v < MIN_LEN) {
+        this.render();
+        return;
+      }
+      const plan = store.stretchSelected(axis, v);
+      if (!plan) toast('Cannot stretch that far: a part would shrink away.');
+      else if (plan.whole.length)
+        toast(
+          `${plan.whole.length} angled or round part${plan.whole.length === 1 ? '' : 's'} moved whole; only straight parts stretch.`,
+        );
+      if (!plan || Math.abs(plan.delta) < 1e-9) this.render();
+    };
+    onChange(el, 'sX', (i) => resize(0, i.value));
+    onChange(el, 'sY', (i) => resize(1, i.value));
+    onChange(el, 'sZ', (i) => resize(2, i.value));
     onChange(el, 'pX', (i) => moveTo(0, i.value));
     onChange(el, 'pY', (i) => moveTo(1, i.value));
     onChange(el, 'pZ', (i) => moveTo(2, i.value));
