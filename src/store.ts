@@ -4,6 +4,7 @@
  * can be undone, then tells subscribers (the project manager saves on those).
  */
 import { normalizeStep } from './assembly';
+import { missingStock, packParts, unpackClip, type Clip } from './clip';
 import type { Document } from './document';
 import { applyFit, fitEnd, type EndFit } from './fit';
 import { centerBetween, spaceBetween, type SpaceUnit } from './gap';
@@ -563,7 +564,7 @@ export class Store {
   addAssembly(build: (ids: { part(): number; group(): number }) => TemplateResult): Part[] {
     let added: Part[] = [];
     this.mutate(() => {
-      const r = build({ part: () => this.nextId++, group: () => this.nextGroupId++ });
+      const r = build(this.idSource());
       added = r.parts;
       this.parts.push(...r.parts);
       this.groups.push(...r.groups);
@@ -586,38 +587,58 @@ export class Store {
    * new group, so a duplicated assembly stays an assembly of its own.
    */
   private cloneParts(list: Part[], offsets: Vec3[]): number[] {
+    const clip = packParts(
+      this.parts,
+      this.groups,
+      list.map((p) => p.id),
+      getStock(),
+    );
     const ids: number[] = [];
-    const selected = new Set(list.map((p) => p.id));
-    const wholeGroups = this.groups.filter((g) => {
-      const m = this.membersOf(g.id);
-      return m.length > 0 && m.every((p) => selected.has(p.id));
-    });
     for (const offset of offsets) {
-      const groupMap = new Map<number, number>();
-      for (const g of wholeGroups) groupMap.set(g.id, this.nextGroupId++);
-      for (const g of wholeGroups) {
-        const copy: Group = { id: groupMap.get(g.id)!, name: g.name };
-        if (g.array) copy.array = { ...g.array };
-        const parent = g.parent === undefined ? undefined : (groupMap.get(g.parent) ?? g.parent);
-        if (parent !== undefined) copy.parent = parent;
-        this.groups.push(copy);
-      }
-      for (const p of list) {
-        const c = clonePart(p, this.nextId++, offset);
-        const g = p.group === undefined ? undefined : this.groupById(p.group);
-        if (g?.array && !groupMap.has(g.id)) {
-          // A piece of an array copied on its own leaves the array: inside it the copy
-          // would be swept away (a copy) or double the run (the source) on regeneration.
-          if (g.parent === undefined) delete c.group;
-          else c.group = g.parent;
-          delete c.arrayIndex;
-        } else if (p.group !== undefined) c.group = groupMap.get(p.group) ?? p.group;
-        this.parts.push(c);
-        ids.push(c.id);
-      }
+      const r = unpackClip(clip, this.idSource(), offset, 'keep');
+      this.parts.push(...r.parts);
+      this.groups.push(...r.groups);
+      ids.push(...r.parts.map((p) => p.id));
     }
     return ids;
   }
+  /** Fresh ids from the store's counters, for anything built outside it. */
+  private idSource(): { part(): number; group(): number } {
+    return { part: () => this.nextId++, group: () => this.nextGroupId++ };
+  }
+  /** The selection as a clip: the parts, the groups they fill, and the stock they use. */
+  clipSelection(): Clip | null {
+    if (!this.selected.size) return null;
+    return packParts(this.parts, this.groups, this.selected, getStock());
+  }
+  /**
+   * Put a clip into the model with fresh ids: standing at `at` (its box centred on x and
+   * y, its bottom at z), or where its parts were. Stock the clip uses that the table
+   * lacks is added. The new parts are selected. One undo step.
+   */
+  pasteClip(clip: Clip, at?: Vec3): Part[] {
+    let added: Part[] = [];
+    this.mutate(() => {
+      const missing = missingStock(clip.stock, getStock());
+      if (missing.length) setStock([...getStock(), ...missing]);
+      let offset: Vec3 = [0, 0, 0];
+      if (at && clip.parts.length) {
+        const b = unionAABB(clip.parts);
+        offset = [
+          at[0] - (b.min[0] + b.max[0]) / 2,
+          at[1] - (b.min[1] + b.max[1]) / 2,
+          at[2] - b.min[2],
+        ];
+      }
+      const r = unpackClip(clip, this.idSource(), offset);
+      added = r.parts;
+      this.parts.push(...r.parts);
+      this.groups.push(...r.groups);
+    });
+    this.select(added.map((p) => p.id));
+    return added;
+  }
+
   /** Copy the selection, offset, and select the copies. */
   duplicateSelected(offset: Vec3 = [16, 0, 0]): void {
     const list = this.selectedParts();

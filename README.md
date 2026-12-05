@@ -71,6 +71,7 @@ theme.
 | Fit end A / B (Part panel)          | Cut the end to meet what it points at: miter, bevel and length            |
 | Shift+A                             | Add stock at the pointer: recent first, then 1x, 2x, 4x, sheet, Assembly  |
 | Shift+D                             | Duplicate and grab the copy; Ctrl+D duplicates with an offset             |
+| Ctrl+C, Ctrl+V                      | Copy the selection; paste it into this or another project and grab it     |
 | X / Y / Z twice while grabbing      | Move along the part's own axis, snapping to parts in the same plane       |
 | Shift+R, then drag                  | Array: copies fill toward the pointer, 16" o.c. or the panel's spacing    |
 | X / Y / Z while arraying            | Lock the axis; type a count, or a length to fill; Enter or click keeps it |
@@ -214,6 +215,14 @@ The stock table is yours to edit: the gear button in the palette opens it. Chang
 sizes, purchase lengths, prices and colors, add custom boards or sheets, delete
 unused ones, or reset to the defaults. Type metric sizes as `38mm`. The model
 file carries the table.
+
+Parts move between projects on the clipboard: Ctrl+C copies the selection, with
+the groups it fills and the stock it uses, and Ctrl+V in any project pastes it where
+it was and grabs it, so it follows the mouse into place. Stock the other project did
+not have is added to its table. Right-click a selection and Save as assembly to keep
+it under a name: saved assemblies sit at the bottom of the palette and in the add
+menus of every project in the browser, a click adds one at the center, the add menu
+puts it at the pointer, and the × in the palette forgets it.
 
 Projects live in the browser: each change saves to the current project a
 moment later, and the status bar says Saved. Click the project name in the

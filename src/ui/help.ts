@@ -66,6 +66,7 @@ const SECTIONS: [string, [string, string][]][] = [
       ['Shift+A', 'Add stock at the pointer: recent first, then 1x, 2x, 4x and sheets'],
       ['Shift+D', 'Duplicate and grab the copy'],
       ['Ctrl+D', 'Duplicate with an offset'],
+      ['Ctrl+C / Ctrl+V', 'Copy the selection; paste it into this or another project and grab it'],
       ['Ctrl+G / Ctrl+Shift+G', 'Group / ungroup'],
       ['F', 'Fastener markers: click a face to place one, a marker to remove it'],
       ['H / Alt+H', 'Hide / show all'],

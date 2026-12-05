@@ -37,6 +37,10 @@ export interface AppActions {
   arrayDrag(): void;
   /** B: a piece of blocking between the two selected parallel parts. */
   blockBetween(): void;
+  /** Ctrl+C: the selection to the clipboard as a clip. */
+  copy(): void;
+  /** Ctrl+V: the clip on the clipboard into the model, grabbed. */
+  paste(): void;
   /** ? or F1: the key reference. */
   toggleHelp(): void;
   /** Close any overlay or menu; returns whether one was open. */
@@ -292,6 +296,8 @@ export function wireKeyboard(
     } else if (mod && k === 'y') store.redo();
     else if (mod && k === 's') pm.exportCurrent(download);
     else if (mod && k === 'o') actions.showProjects();
+    else if (mod && k === 'c') actions.copy();
+    else if (mod && k === 'v') actions.paste();
     else if (mod && k === 'd') store.duplicateSelected();
     else if (mod && k === 'm') beginMirror(store);
     else if (mod && k === 'g') {

@@ -2,6 +2,7 @@
  * The stock palette: each stock with a to-scale cross-section thumbnail. Drag a stock
  * onto the scene, or click to add one at the centre. The search box filters by name.
  */
+import type { AssemblyLibrary, SavedAssembly } from '../assemblyLibrary';
 import { getStock, stockVersion, type Stock } from '../stock';
 import type { Store } from '../store';
 import { addStock, recentStock } from './recent';
@@ -9,6 +10,10 @@ import { fmt, fmtSheet } from '../units';
 import { esc, hex } from './dom';
 
 export const DRAG_TYPE = 'text/stock';
+
+/** Three boxes stacked: the thumbnail for a saved assembly. */
+const ASSEMBLY_ICON =
+  '<svg viewBox="0 0 32 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="12" width="10" height="9" rx="1"/><rect x="18" y="12" width="10" height="9" rx="1"/><rect x="11" y="3" width="10" height="9" rx="1"/></svg>';
 
 /** A little SVG of the cross-section (boards) or the sheet edge (sheets), to scale. */
 function thumbnail(s: Stock): string {
@@ -42,12 +47,38 @@ export function renderPalette(
   refEl: HTMLElement,
   searchEl: HTMLInputElement,
   store: Store,
+  assembliesEl: HTMLElement,
+  library: AssemblyLibrary,
 ): void {
   let items: { el: HTMLElement; text: string }[] = [];
   let recentItems: { el: HTMLElement; text: string }[] = [];
+  let savedItems: { el: HTMLElement; text: string }[] = [];
   const applyFilter = () => {
     const q = searchEl.value.trim().toLowerCase();
-    for (const it of [...items, ...recentItems]) it.el.hidden = !!q && !it.text.includes(q);
+    for (const it of [...items, ...recentItems, ...savedItems])
+      it.el.hidden = !!q && !it.text.includes(q);
+  };
+  // A saved assembly: click adds it standing at the centre; the × forgets it.
+  const makeSaved = (a: SavedAssembly): { el: HTMLElement; text: string } => {
+    const el = document.createElement('div');
+    el.className = 'stock';
+    const n = a.clip.parts.length;
+    el.title = `Click to add ${a.name} at the center`;
+    el.innerHTML = `${ASSEMBLY_ICON}<div><div class="nm">${esc(a.name)}</div><div class="dim">${n} part${n === 1 ? '' : 's'}</div></div><button class="icon ghost danger" title="Forget this assembly">×</button>`;
+    el.addEventListener('click', () => store.pasteClip(a.clip, [0, 0, 0]));
+    el.querySelector('button')!.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (confirm(`Forget the saved assembly "${a.name}"?`)) library.remove(a.id);
+    });
+    return { el, text: a.name.toLowerCase() };
+  };
+  const buildSaved = () => {
+    assembliesEl.textContent = '';
+    savedItems = library.list().map(makeSaved);
+    for (const it of savedItems) assembliesEl.appendChild(it.el);
+    assembliesEl.hidden = !savedItems.length;
+    assembliesEl.previousElementSibling?.toggleAttribute('hidden', !savedItems.length);
+    applyFilter();
   };
   const makeItem = (s: Stock): { el: HTMLElement; text: string } => {
     const el = document.createElement('div');
@@ -108,6 +139,8 @@ export function renderPalette(
   };
   build();
   buildRecent();
+  buildSaved();
+  library.subscribe(buildSaved);
   searchEl.addEventListener('input', applyFilter);
   store.subscribe((kind) => {
     if (kind === 'model') {

@@ -5,6 +5,7 @@
 import { groundOnGrid } from '../snap';
 import {
   AlignHorizontalDistributeCenter,
+  BookmarkPlus,
   AlignHorizontalJustifyStart,
   AlignHorizontalSpaceAround,
   ArrowDownToLine,
@@ -33,6 +34,7 @@ import {
   type IconNode,
   Ungroup,
 } from 'lucide';
+import type { SavedAssembly } from '../assemblyLibrary';
 import type { AlignMode, Axis, AxisIndex, Vec3 } from '../model';
 import type { MenuContext, ViewName } from '../scene';
 import { getStock, type Stock } from '../stock';
@@ -42,6 +44,13 @@ import { TEMPLATES, type TemplateSpec } from './templateDialog';
 
 /** Opens the template dialog for a spec, to build the assembly standing at `at`. */
 export type TemplateOpener = (spec: TemplateSpec, at: Vec3) => void;
+
+/** Saved assemblies for the menus: the list, adding one standing at a point, saving the selection. */
+export interface AssemblyMenu {
+  saved(): readonly SavedAssembly[];
+  add(a: SavedAssembly, at: Vec3): void;
+  save(): void;
+}
 
 export interface MenuItem {
   label: string;
@@ -130,16 +139,21 @@ function stockItem(s: Stock, ground: Vec3 | null, store: Store): MenuItem {
   };
 }
 
-/** The Assembly submenu: one item per template, each opening the dialog. */
-export function assemblyItem(ground: Vec3 | null, store: Store, open: TemplateOpener): MenuItem {
-  return {
-    label: 'Assembly',
-    icon: Boxes,
-    children: TEMPLATES.map((spec) => ({
-      label: `${spec.label}…`,
-      action: () => open(spec, groundOnGrid(ground ?? [0, 0, 0], store.settings.grid)),
-    })),
-  };
+/** The Assembly submenu: one item per template, each opening the dialog, then the saved ones. */
+export function assemblyItem(
+  ground: Vec3 | null,
+  store: Store,
+  open: TemplateOpener,
+  saved?: AssemblyMenu,
+): MenuItem {
+  const at = () => groundOnGrid(ground ?? [0, 0, 0], store.settings.grid);
+  const children: MenuItem[] = TEMPLATES.map((spec) => ({
+    label: `${spec.label}…`,
+    action: () => open(spec, at()),
+  }));
+  for (const a of saved?.saved() ?? [])
+    children.push({ label: a.name, action: () => saved!.add(a, at()) });
+  return { label: 'Assembly', icon: Boxes, children };
 }
 
 /**
@@ -151,6 +165,7 @@ export function stockSections(
   ground: Vec3 | null,
   store: Store,
   openTemplate?: TemplateOpener,
+  saved?: AssemblyMenu,
 ): MenuItem[][] {
   const stocks = getStock();
   const byId = new Map(stocks.map((s) => [s.id, s]));
@@ -167,7 +182,7 @@ export function stockSections(
         }))
       : stocks.map((s) => stockItem(s, ground, store));
   const sections = recent.length ? [recent, rest] : [rest];
-  if (openTemplate) sections.push([assemblyItem(ground, store, openTemplate)]);
+  if (openTemplate) sections.push([assemblyItem(ground, store, openTemplate, saved)]);
   return sections;
 }
 
@@ -176,8 +191,9 @@ export function stockItems(
   ground: Vec3 | null,
   store: Store,
   openTemplate?: TemplateOpener,
+  saved?: AssemblyMenu,
 ): MenuItem[] {
-  return stockSections(ground, store, openTemplate).flat();
+  return stockSections(ground, store, openTemplate, saved).flat();
 }
 
 /** The menu's sections for a right click, as lists separated by rules. */
@@ -186,13 +202,14 @@ export function buildMenu(
   store: Store,
   scene: MenuActions,
   openTemplate?: TemplateOpener,
+  saved?: AssemblyMenu,
 ): MenuItem[][] {
   const hasSelection = store.selected.size > 0;
   const hidden = store.parts.some((p) => p.hidden);
   const addStock: MenuItem = {
     label: 'Add stock',
     icon: Plus,
-    children: stockItems(ctx.ground, store, openTemplate),
+    children: stockItems(ctx.ground, store, openTemplate, saved),
   };
   const views: MenuItem = {
     label: 'View',
@@ -319,6 +336,12 @@ export function buildMenu(
       key: 'Ctrl+Shift+G',
       icon: Ungroup,
       action: () => store.ungroupSelected(),
+    });
+  if (saved)
+    grouping.push({
+      label: 'Save as assembly…',
+      icon: BookmarkPlus,
+      action: () => saved.save(),
     });
   const visibility: MenuItem[] = [
     { label: 'Hide', key: 'H', icon: EyeOff, action: () => store.hideSelected() },

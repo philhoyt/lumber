@@ -153,6 +153,21 @@ function and a spec. Templates were chosen over a library of saved models becaus
 parametric starting point plus stretch covers most builds in two steps, while saved
 models would need the same stretch anyway.
 
+## Clips
+
+A clip (`clip.ts`) is parts lifted out of a model to put into one: the parts, every
+group whose parts are all among them, and the stock they use. `packParts` makes one
+from a selection; `unpackClip` hands the parts and groups fresh ids and an offset. A
+part taken out of an array on its own leaves the array, as a duplicate always did, and
+a part whose group was left behind keeps the group's id for a duplicate (it joins the
+group its original is in) and loses it for a paste, where the id means nothing. The
+store's duplicate, Ctrl+C/Ctrl+V (`ui/clipboard.ts`, the clip as JSON on the system
+clipboard and in local storage for when the clipboard cannot be read) and the saved
+assemblies (`assemblyLibrary.ts`, clips by name in local storage, shown in the palette
+and the add menus) all go through it, so there is one answer to what a copy of a
+selection is. A paste adds stock the table lacks, by id, and keeps the table's own
+definition where the id exists.
+
 ## Groups and arrays
 
 Shift+R arrays by dragging: `arrayDrag.ts` turns a drag distance along an axis into

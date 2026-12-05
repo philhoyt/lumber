@@ -12,19 +12,28 @@ import { wireLengthFields } from './ui/fields';
 import { togglePanels, wireDrop, wireHeader, wireKeyboard, wireTabs } from './ui/header';
 import { DrawingsOverlay } from './ui/drawings';
 import { HelpOverlay } from './ui/help';
-import { buildListMenu, buildMenu, ContextMenu, menuTitle, stockSections } from './ui/menu';
+import {
+  buildListMenu,
+  buildMenu,
+  ContextMenu,
+  menuTitle,
+  stockSections,
+  type AssemblyMenu,
+} from './ui/menu';
 import { OutlinerPanel } from './ui/outliner';
 import { renderPalette } from './ui/palette';
 import { PropsPanel } from './ui/props';
 import { wireStatus } from './ui/status';
 import { StockEditor } from './ui/stockEditor';
 import { TemplateDialog, type TemplateSpec } from './ui/templateDialog';
+import { AssemblyLibrary } from './assemblyLibrary';
+import { copySelection, pasteClip } from './ui/clipboard';
+import { toast } from './ui/toast';
 import { ProjectsDialog } from './ui/projectsDialog';
 import { ProjectManager } from './projectManager';
 import { ProjectStore } from './projects';
 import { decodeShare } from './share';
 import { beginMirror } from './ui/mirror';
-import { toast } from './ui/toast';
 import { browserPicker, FolderSync, idbHandleStore } from './folderSync';
 import { initTheme, type Theme } from './ui/theme';
 import { buildToolbar } from './ui/toolbar';
@@ -81,6 +90,7 @@ wireExplodeBar($('viewport'), scene);
 wireAssemblyBar($('viewport'), store, scene);
 wireNavGizmo($('viewport'), scene);
 wireSplitters($('viewport'));
+const library = new AssemblyLibrary(localStorage);
 renderPalette(
   $('recent'),
   $('boards'),
@@ -88,6 +98,8 @@ renderPalette(
   $('reference'),
   $<HTMLInputElement>('palSearch'),
   store,
+  $('assemblies'),
+  library,
 );
 const outliner = new OutlinerPanel(
   $('outBody'),
@@ -113,11 +125,34 @@ wireTabs();
 
 const templateDialog = new TemplateDialog(document.body, store);
 const openTemplate = (spec: TemplateSpec, at: Vec3) => templateDialog.show(spec, at);
+/** Saved assemblies for the menus; saving asks for a name, the group's when there is one. */
+const saved: AssemblyMenu = {
+  saved: () => library.list(),
+  add: (a, at) => store.pasteClip(a.clip, at),
+  save: () => {
+    const clip = store.clipSelection();
+    if (!clip) return;
+    const name = prompt(
+      'Save the selection as an assembly named:',
+      store.selectedGroup()?.name ?? 'Assembly',
+    );
+    if (name === null) return;
+    const a = library.save(name, clip);
+    toast(`Saved "${a.name}": it is in the palette and the add menu of every project.`);
+  },
+};
 const actions = {
   addMenu: () => {
     const [x, y] = scene.pointerPosition();
-    menu.open(x, y, 'Add stock', stockSections(scene.groundPoint(x, y), store, openTemplate));
+    menu.open(
+      x,
+      y,
+      'Add stock',
+      stockSections(scene.groundPoint(x, y), store, openTemplate, saved),
+    );
   },
+  copy: () => void copySelection(store),
+  paste: () => void pasteClip(store, () => scene.beginGrab()),
   toggleHelp: () => help.toggle(),
   closeOverlays: () => {
     if (help.open) {
@@ -194,4 +229,4 @@ buildToolbar($('toolbar'), store, scene, {
   showHelp: () => help.toggle(),
 });
 scene.onContextMenuRequest = (ctx) =>
-  menu.open(ctx.x, ctx.y, menuTitle(store), buildMenu(ctx, store, scene, openTemplate));
+  menu.open(ctx.x, ctx.y, menuTitle(store), buildMenu(ctx, store, scene, openTemplate, saved));

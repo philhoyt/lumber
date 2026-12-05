@@ -189,6 +189,30 @@ describe('stockGroups and stockSections', () => {
     expect(open).toHaveBeenCalledWith(expect.objectContaining({ label: 'Sheet box' }), [10, 4, 0]);
     // The right-click menu's Add stock submenu carries it too.
     const m = buildMenu({ x: 0, y: 0, partId: null, ground: null }, store, actions(), open);
+    store.addPart('2x4');
+    const saved = {
+      saved: () => [{ id: 'a', name: 'Sawhorse', clip: store.clipSelection()! }],
+      add: vi.fn(),
+      save: vi.fn(),
+    };
+    store.selectAll();
+    const withSaved = buildMenu(
+      { x: 0, y: 0, partId: 1, ground: [4, 4, 0] },
+      store,
+      actions(),
+      open,
+      saved,
+    );
+    const sub = stockSections([4, 4, 0], store, open, saved)[1]![0]!;
+    expect(sub.children!.at(-1)!.label).toBe('Sawhorse');
+    sub.children!.at(-1)!.action!();
+    expect(saved.add).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'Sawhorse' }),
+      [4, 4, 0],
+    );
+    const saveItem = withSaved.flat().find((i) => i.label === 'Save as assembly…')!;
+    saveItem.action!();
+    expect(saved.save).toHaveBeenCalled();
     expect(m[0]![0]!.children!.at(-1)!.label).toBe('Assembly');
   });
 });
